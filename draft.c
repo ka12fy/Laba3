@@ -179,7 +179,7 @@ int write_stack_in_file(char filename[], char *result, size_t len_res){
 }
 
 
-// 1 = число записано в новую структуру, top указывает на ее адрес; 0 = ошибка malloc'а
+// 0 = ошибка malloc'а; 1 = число записано в новую структуру, top указывает на ее адрес
 int push(long long new_num, struct Number **top){
     struct Number *new_number = malloc(sizeof *new_number);
     if (new_number == NULL) {
@@ -206,8 +206,81 @@ int pop(long long *pulled_num, struct Number **top){
 }
 
 
-int sort_stack(struct Number **new_top, struct Number *old_top){
+// 0 - ошибка malloc'а, 1 - новый отсортированный список, в new_top - его вершина
+int sort_stack(struct Number **new_top, struct Number **old_top){
+    long long curr_num;
+    
+    struct Number **prev_next;
+    int res_of_pop = pop(&curr_num, old_top);
+    if (res_of_pop != 0) {
+        if (push(curr_num, new_top) == 0) {      // Создали первый узел нового списка, new_top - его адрес
+            return 0;
+        } 
+    }
+    int prev_is_null = 0;
+    res_of_pop = pop(&curr_num, old_top);
 
+    while (res_of_pop != 0) {
+        
+        prev_next = new_top;
+        while (curr_num > (*prev_next)->a) {
+
+            if ((*prev_next)->next != NULL){
+                prev_next = &((*prev_next)->next);
+            } else {
+                if (push(curr_num, &((*prev_next)->next)) == 0) {
+                    return 0;
+                }
+                prev_is_null = 1;
+                break;
+            }
+        }
+
+        if (!prev_is_null){
+            if (push(curr_num, prev_next) == 0) {
+                return 0;
+            }
+        }
+        prev_is_null = 0;
+
+        res_of_pop = pop(&curr_num, old_top);
+    }
+    return 1;
 }
+
+
+// 0 - ошибка malloc'а, 1 - новый отсортированный список, в new_top - его вершина
+int sort_stack(struct Number **new_top, struct Number **old_top){
+    long long curr_num;
+    
+    struct Number **prev_next;
+    int res_of_pop = pop(&curr_num, old_top);
+    if (res_of_pop != 0) {
+        if (push(curr_num, new_top) == 0) {      // Создали первый узел нового списка, new_top - его адрес
+            return 0;
+        } 
+    }
+    res_of_pop = pop(&curr_num, old_top);
+
+    while (res_of_pop != 0) {
+        
+        prev_next = new_top;
+        while (curr_num > (*prev_next)->a) {
+
+            prev_next = &((*prev_next)->next);
+            if (*prev_next == NULL){
+                break;
+            }
+        }
+
+        if (push(curr_num, prev_next) == 0) {
+            return 0;
+        }
+
+        res_of_pop = pop(&curr_num, old_top);
+    }
+    return 1;
+}
+
 
 

@@ -236,3 +236,95 @@
 //     }
 //     return correct;
 // }
+
+
+
+// // 0 - ошибка malloc'а, 1 - новый отсортированный список, в new_top - его вершина
+// int sort_stack(struct Number **new_top, struct Number **old_top){
+//     long long curr_num;
+//     int res_of_push, res_of_pop = pop(&curr_num, old_top);
+//     while (res_of_pop != 0) {
+//         res_of_push = push(curr_num, new_top);
+//         if (res_of_push == 0) {
+//             return 0;
+//         }
+//         res_of_pop = pop(&curr_num, old_top);
+//     }
+//     return 1;
+// }
+
+
+
+// // 0 - ошибка malloc'а, 1 - новый отсортированный список, в new_top - его вершина
+// int sort_stack(struct Number **new_top, struct Number **old_top){
+//     long long curr_num;
+    
+//     if (*old_top != NULL) {
+//         struct Number *prev_next = (*old_top)->next;
+//         int res_of_pop = pop(&curr_num, old_top);
+//         int prev_is_null = 0;
+
+//         while (res_of_pop != 0) {
+
+//             while (curr_num > prev_next->a) {
+                
+//                 if (prev_next->next != NULL){
+//                     prev_next = prev_next->next;
+//                 } else {
+//                     if (push(curr_num, &prev_next) == 0) {
+//                         return 0;
+//                     }
+//                     prev_is_null = 1;
+//                     break;
+//                 }
+//             }
+
+//             if (prev_is_null != 1){
+//                 if (push(curr_num, &prev_next) == 0) {
+//                     return 0;
+//                 }
+//             }
+            
+//             prev_next = (*old_top)->next;
+//             res_of_pop = pop(&curr_num, old_top);
+//         }
+//         return 1;
+
+//     }
+
+
+
+    
+// }
+
+
+// // 0 - ошибка malloc'а, 1 - новый отсортированный список, в new_top - его вершина
+// int sort_stack(struct Number **new_top, struct Number **old_top){
+//     long long curr_num;
+//     struct Number **prev_next = &((*old_top)->next);
+//     int res_of_pop = pop(&curr_num, old_top);
+//     int prev_is_null = 0;
+
+//     while (res_of_pop != 0) {
+//         while (curr_num > (*prev_next)->a) {
+//             if ((*prev_next)->next != NULL){
+//                 prev_next = &((*prev_next)->next);
+//             } else {
+//                 if (push(curr_num, prev_next) == 0) {
+//                     return 0;
+//                 }
+//                 prev_is_null = 1;
+//                 break;
+//             }
+//         }
+
+//         if (prev_is_null != 1){
+//             if (push(curr_num, prev_next) == 0) {
+//                 return 0;
+//             }
+//         }
+        
+//         res_of_pop = pop(&curr_num, old_top);
+//     }
+//     return 1;
+// }
