@@ -196,3 +196,43 @@
 
 //     return mistake;
 // }
+
+
+
+// // 1 - result записан в файл, 0 - ошибка отрытия файла, -1 - ошибка закрытия файла, -2 - ошибка записи в символа в файл
+// int write_stack_in_file(char filename[], char *result, size_t len_res){
+//     FILE *f_open = fopen(filename, "a");
+//     if (f_open == NULL) {
+//         return 0;
+//     }
+//     int correct = 1;
+
+//     int space = 1;
+//     for (size_t i = 0; i < len_res; i++){
+//         if (*(result + i) == ' ' || *(result + i) == '\t') {
+//             if (space == 0) {
+//                 space = 1;
+//                 if (fputc(' ', f_open) == EOF) {
+//                     correct = -2;
+//                     break;
+//                 }
+//             }
+//         } else if (*(result + i) == '\0') {
+//             if (fputc('\n', f_open) == EOF) {
+//                 correct = -2;
+//                 break;
+//             }
+//         } else {
+//             if (fputc(*(result + i), f_open) == EOF) {
+//                 correct = -2;
+//                 break;
+//             }
+//             space = 0;
+//         }
+//     }
+
+//     if (fclose(f_open) == EOF) {
+//         correct = -1;
+//     }
+//     return correct;
+// }

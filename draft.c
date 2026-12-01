@@ -83,7 +83,7 @@ int pop(long long *pulled_num, struct Number **top){
 }
 
 
-// -2 = переполнение; -1 = ошибка malloc'а; 1 = не все в result - числа
+// 0 = все перенесено в список; -2 = переполнение llong; -1 = ошибка malloc'а; 1 = не всё в result - числа
 int read_buf(char *result, struct Number **top){
     char *begin = result;
     char *end;
@@ -122,11 +122,92 @@ int read_buf(char *result, struct Number **top){
 }
 
 
+// Выводит стек от вершины, добавляюю пробелы и '\n'
+void print_stack(const struct Number *top) {
+    const struct Number *current_next = top;
+    printf("Текущий список (от вершины):\n");
+    while (current_next != NULL) {
+        printf("%lld", current_next->a);
+        current_next = current_next->next;
+        if (current_next != NULL) {
+            printf(" ");
+        }
+    }
+    printf("\n");
+}
 
 
+// 1 - result записан в файл, 0 - ошибка отрытия файла, -1 - ошибка закрытия файла, -2 - ошибка записи в символа в файл
+int write_stack_in_file(char filename[], char *result, size_t len_res){
+    FILE *f_open = fopen(filename, "a");
+    if (f_open == NULL) {
+        return 0;
+    }
+    int correct = 1;
+
+    int need_space = 0, space = 1;
+    for (size_t i = 0; i < len_res; i++){
+        if (*(result + i) == ' ' || *(result + i) == '\t') {
+            if (space == 0) {
+                need_space = 1;
+            }
+        } else if (*(result + i) == '\0') {
+            if (fputc('\n', f_open) == EOF) {
+                correct = -2;
+                break;
+            }
+        } else {
+            if (need_space == 1) {
+                if (fputc(' ', f_open) == EOF) {
+                    correct = -2;
+                    break;
+                }
+            }
+            if (fputc(*(result + i), f_open) == EOF) {
+                correct = -2;
+                break;
+            }
+            need_space = 0;
+            space = 0;
+        }
+    }
+
+    if (fclose(f_open) == EOF && correct == 1) {
+        correct = -1;
+    }
+    return correct;
+}
 
 
+// 1 = число записано в новую структуру, top указывает на ее адрес; 0 = ошибка malloc'а
+int push(long long new_num, struct Number **top){
+    struct Number *new_number = malloc(sizeof *new_number);
+    if (new_number == NULL) {
+        return 0;
+    }
+    new_number->a = new_num;
+    new_number->next = *top;
+    *top = new_number;
+    return 1;
+}
 
 
+// 0 = top указывает на NULL (стек уже пуст); 1 = достали номер, в top - адрес новой вершины
+int pop(long long *pulled_num, struct Number **top){
+    if (*top == NULL) {
+        return 0;
+    }
+    struct Number *free_top = *top;
+    *pulled_num = (*top)->a;
+    *top = (*top)->next;
+
+    free(free_top);
+    return 1;
+}
+
+
+int sort_stack(struct Number **new_top, struct Number *old_top){
+
+}
 
 
