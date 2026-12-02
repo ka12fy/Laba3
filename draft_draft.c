@@ -328,3 +328,219 @@
 //     }
 //     return 1;
 // }
+
+
+
+// // 0 - ошибка malloc'а, 1 - новый отсортированный список, в new_top - его вершина
+// int sort_stack(struct Number **new_top, struct Number **old_top){
+//     long long curr_num;
+    
+//     struct Number **prev_next;
+//     int res_of_pop = pop(&curr_num, old_top);
+//     if (res_of_pop != 0) {
+//         if (push(curr_num, new_top) == 0) {      // Создали первый узел нового списка, new_top - его адрес
+//             return 0;
+//         } 
+//     }
+//     int prev_is_null = 0;
+//     res_of_pop = pop(&curr_num, old_top);
+
+//     while (res_of_pop != 0) {
+        
+//         prev_next = new_top;
+//         while (curr_num > (*prev_next)->a) {
+
+//             if ((*prev_next)->next != NULL){
+//                 prev_next = &((*prev_next)->next);
+//             } else {
+//                 if (push(curr_num, &((*prev_next)->next)) == 0) {
+//                     return 0;
+//                 }
+//                 prev_is_null = 1;
+//                 break;
+//             }
+//         }
+
+//         if (!prev_is_null){
+//             if (push(curr_num, prev_next) == 0) {
+//                 return 0;
+//             }
+//         }
+//         prev_is_null = 0;
+
+//         res_of_pop = pop(&curr_num, old_top);
+//     }
+//     return 1;
+// }
+
+
+
+// 0 - ошибка malloc'а при push() в new_top, -1 - ошибка malloc'а при push() в sorted_top, 1- все в sorted_top
+// int merge_sort_stack(struct Number **top_1, struct Number **top_2, struct Number **new_top, struct Number **sorted_top){
+//     long long curr_num_1, curr_num_2;
+
+//     while (1) {
+//         if (curr_num_1 == NULL) {
+//             if (pop(&curr_num_1, top_1) == 0) {
+//                 do {
+//                     if (push(curr_num_2, new_top) == 0) {
+//                         free_stack(top_2);
+//                         free_stack(new_top);
+//                         return 0;
+//                     }
+//                 } while (pop(&curr_num_2, top_2) != 0);
+
+//                 // while (pop(&curr_num_2, top_2) != 0) {
+//                 //     if (push(curr_num_2, new_top) == 0) {
+//                 //         free_stack(top_2);
+//                 //         free_stack(new_top);
+//                 //         return 0;
+//                 //     }
+//                 // }
+//                 break;
+//             }
+//         } else if (curr_num_2 == NULL) {
+//             if (pop(&curr_num_2, top_2) == 0) {
+//                 do {
+//                     if (push(curr_num_1, new_top) == 0) {
+//                         free_stack(top_1);
+//                         free_stack(new_top);
+//                         return 0;
+//                     }
+//                 } while (pop(&curr_num_1, top_1) != 0);
+
+//                 // while (pop(&curr_num_1, top_1) != 0) {
+//                 //     if (push(curr_num_1, new_top) == 0) {
+//                 //         free_stack(top_1);
+//                 //         free_stack(new_top);
+//                 //         return 0;
+//                 //     }
+//                 // }
+//                 break;
+//             }
+//         }
+    
+//         if (curr_num_1 <= curr_num_2) {
+//             if (push(curr_num_1, new_top) == 0) {
+//                 free_stack(top_1);
+//                 free_stack(top_2);
+//                 free_stack(new_top);
+//                 return 0;
+//             }
+//             curr_num_1 = NULL;
+//         } else {
+//             if (push(curr_num_2, new_top) == 0) {
+//                 free_stack(top_1);
+//                 free_stack(top_2);
+//                 free_stack(new_top);
+//                 return 0;
+//             }
+//             curr_num_2 = NULL;
+//         }
+//     }
+
+//     long long new_num;
+//     while (pop(&new_num, new_top) != 0) {
+//         if (push(new_num, sorted_top) == 0) {
+//             free_stack(new_top);
+//             free_stack(sorted_top);
+//             return -2;
+//         }
+//     }
+//     return 1;
+// }
+
+
+
+// 1 - отсортированный список в sorted_top, 0 - ошибка malloc'а в push()
+// int merge_sort_stack(struct Number **top, struct Number **sorted_top, const size_t n){
+//     size_t curr_n = n, n_1, n_2;
+//     while (curr_n > 1) {
+//         struct Number **sec_top;
+//         int res_of_devide;
+
+//         if ((res_of_devide = devide_stack(top, sec_top, curr_n, &n_1, &n_2)) == 0) {
+//             return 0;
+//         }
+//         if (n_1 != 1) {
+//             struct Number **sort_1;
+//             if (merge_sort_stack(top, sort_1, n_1) == 0) {
+//                 return 0;
+//             }
+//         }
+//         if (n_2 != 1) {
+//             struct Number **sort_2;
+//             if (merge_sort_stack(top, sort_2, n_2) == 0) {
+//                 return 0;
+//             }
+//         }
+//     }
+
+// }
+
+
+
+
+// ЗАПИСЬ НАЧАЛЬНОГО СТЕКА
+
+// // 0 = все в списке, n - кол-во эл-ов; -3/-2 = переполнение size_t/llong; -1 = ошибка malloc'а; 1 = не числа; 2 = пустая строка
+// int read_buf(char *result, struct Number **top, size_t *n){
+//     char *begin = result;
+//     char *end;
+//     int mistake = 0;
+//     size_t amount_of_elements = 0;
+
+//     // mistake: -2 = переполнение llong; -1 = ошибка malloc'а; 0 = все ок; 1 = некорректное число в строке; 2 = пустая строка
+//     while (mistake == 0) {
+//         errno = 0;
+//         long long num = strtoll(begin, &end, 10);
+//         if (errno == ERANGE) {
+//             mistake = -2;
+//             break;
+//         }
+
+//         if (begin == end) {
+//             while (*begin == ' ' || *begin == '\t') {
+//                 begin++;
+//             }
+//             if (*begin != '\0') {
+//                 mistake = 1;
+//             }
+//             break;
+//         }
+
+//         if (*end == ' ' || *end == '\t' || *end == '\0') {
+//             if (push(num, top) == 0) {
+//                 mistake = -1;
+//                 break;
+//             }
+//             if (amount_of_elements != SIZE_MAX) {
+//                 amount_of_elements += 1;
+//             } else {
+//                 mistake = -3;
+//             }
+//             begin = end;
+//         } else {
+//             mistake = 1;
+//         }
+//     }
+
+//     if (mistake != 0) {
+//         free_stack(top);
+//         amount_of_elements = 0;
+//     } else if (amount_of_elements == 0) {
+//         mistake = 2;
+//     }
+//     *n = amount_of_elements;
+//     return mistake;
+// }
+
+
+// // Передавать уже проверенный номер
+// void edit_number(struct Number *top, size_t n, size_t item_number, long long new_num){
+//     struct Number *current_top = top;
+//     for (size_t i = 0; i < (n - item_number); i++){
+//         current_top = current_top->next;
+//     }
+//     current_top->a = new_num;
+// }

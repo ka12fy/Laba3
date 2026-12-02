@@ -83,14 +83,15 @@ int pop(long long *pulled_num, struct Number **top){
 }
 
 
-// 0 = все перенесено в список, в n - кол-во элементов; -3/-2 = переполнение size_t/llong; -1 = ошибка malloc'а; 1 = не всё в result - числа
+// 0 = все в списке, n - кол-во эл-ов; -3/-2 = переполнение size_t/llong; -1 = ошибка malloc'а; 1 = не числа; 2 = пустая строка
 int read_buf(char *result, struct Number **top, size_t *n){
+    struct Number *temp_top = NULL;
     char *begin = result;
     char *end;
     int mistake = 0;
     size_t amount_of_elements = 0;
 
-    // mistake: -2 = переполнение llong; -1 = ошибка malloc'а; 0 = все ок; 1 = некорректное число в строке
+    // mistake: -2 = переполнение llong; -1 = ошибка malloc'а; 0 = все ок; 1 = некорректное число в строке; 2 = пустая строка
     while (mistake == 0) {
         errno = 0;
         long long num = strtoll(begin, &end, 10);
@@ -110,7 +111,7 @@ int read_buf(char *result, struct Number **top, size_t *n){
         }
 
         if (*end == ' ' || *end == '\t' || *end == '\0') {
-            if (push(num, top) == 0) {
+            if (push(num, &temp_top) == 0) {
                 mistake = -1;
                 break;
             }
@@ -125,9 +126,22 @@ int read_buf(char *result, struct Number **top, size_t *n){
         }
     }
 
+    if (mistake == 0) {
+        long long new_num;
+        while (pop(&new_num, &temp_top) != 0) {
+            if (push(new_num, top) == 0) {
+                free_stack(top);
+                mistake = -1;
+                break;
+            }
+        }
+    }
+
     if (mistake != 0) {
-        free_stack(top);
+        free_stack(&temp_top);
         amount_of_elements = 0;
+    } else if (amount_of_elements == 0) {
+        mistake = 2;
     }
     *n = amount_of_elements;
     return mistake;
@@ -149,8 +163,18 @@ void print_stack(const struct Number *top) {
 }
 
 
+// Передавать уже проверенный номер
+void edit_number(struct Number *top, long long item_number, long long new_num){
+    struct Number *current_top = top;
+    for (size_t i = 0; i < (item_number - 1); i++){
+        current_top = current_top->next;
+    }
+    current_top->a = new_num;
+}
+
+
 // 1 - result записан в файл, 0 - ошибка отрытия файла, -1 - ошибка закрытия файла, -2 - ошибка записи в символа в файл
-int write_stack_in_file(char filename[], char *result, size_t len_res){
+int write_result_in_file(char filename[], char *result, size_t len_res){
     FILE *f_open = fopen(filename, "a");
     if (f_open == NULL) {
         return 0;
@@ -181,6 +205,40 @@ int write_stack_in_file(char filename[], char *result, size_t len_res){
             }
             need_space = 0;
             space = 0;
+        }
+    }
+
+    if (fclose(f_open) == EOF && correct == 1) {
+        correct = -1;
+    }
+    return correct;
+}
+
+
+// 1 - числа записаны в файл, 0 - ошибка отрытия файла, -1 - ошибка закрытия файла, -2 - ошибка записи в файл
+int write_stack_in_file(char filename[], struct Number *top){
+    FILE *f_open = fopen(filename, "a");
+    if (f_open == NULL) {
+        return 0;
+    }
+    int correct = 1;
+    struct Number *current_top = top;
+
+    while (current_top != NULL) {
+        if (fprintf(f_open, "%lld", current_top->a) < 0) {
+            correct = -2;
+            break;
+        }
+        if ((current_top = current_top->next) != NULL) {
+            if (fprintf(f_open, " ") < 0) {
+                correct = -2;
+                break;
+            }
+        } else {
+            if (fprintf(f_open, "\n") < 0) {
+                correct = -2;
+                break;
+            }   
         }
     }
 
@@ -271,10 +329,12 @@ int merge_2_stack(struct Number **top_1, struct Number **top_2, struct Number **
 }
 
 
-// 1 - *top и *second_top указывают на 2 новых половины, 0 - ошибка malloc'a в push()
-int devide_stack(struct Number **top, struct Number **second_top, size_t n){
+// 1 - *top и *second_top указывают на 2 новых половины, *n_1 и *n_2 - их размеры, 0 - ошибка malloc'a в push()
+int devide_stack(struct Number **top, struct Number **second_top, size_t n, size_t *n_1, size_t *n_2){
     long long new_num;
-    for (size_t i = 0; i < n; i++){
+    *n_2 = n / 2;
+    *n_1 = n - *n_2;
+    for (size_t i = 0; i < *n_2; i++){
         pop(&new_num, top);
         if (push(new_num, second_top) == 0) {
             free_stack(top);
@@ -286,17 +346,39 @@ int devide_stack(struct Number **top, struct Number **second_top, size_t n){
 }
 
 
-// 
+// 1 - отсортированный список в sorted_top, 0 - ошибка malloc'а в push()
 int merge_sort_stack(struct Number **top, struct Number **sorted_top, const size_t n){
-    size_t *curr_n = n;
-    while (*curr_n > 1) {
-        struct Number **sec_top;
-        if (devide_stack(top, sec_top, curr_n) == 0) {
-            return 0;
-        }
-        size_t n_1 = *curr_n / 2, n_2 = *curr_n - (*curr_n / 2);
+    size_t curr_n = n, n_1, n_2;
+    struct Number *sec_top = NULL;
+
+    if (n == 1) {
+        *sorted_top = *top;
+        *top = NULL;
+        return 1;
     }
-    
+
+    if (devide_stack(top, &sec_top, curr_n, &n_1, &n_2) == 0) {
+        return 0;
+    }
+    struct Number *sort_1 = NULL, *sort_2 = NULL;
+
+    if (merge_sort_stack(top, &sort_1, n_1) == 0) {
+        free_stack(&sec_top);
+        return 0;
+    }
+    if (merge_sort_stack(&sec_top, &sort_2, n_2) == 0) {
+        free_stack(&sort_1);
+        return 0;
+    }
+
+    struct Number *temp_top = NULL;
+    if (merge_2_stack(&sort_1, &sort_2, &temp_top, sorted_top) != 1) {
+        return 0;
+    }
+    return 1;
 }
+
+
+
 
 
