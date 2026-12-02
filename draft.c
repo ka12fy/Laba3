@@ -56,7 +56,7 @@ int read_line(char buf[], int size, char **result, size_t *len_res){
 }
 
 
-// 1 = число записано в новую структуру, top указывает на ее адрес; 0 = ошибка malloc'а
+// 1 = число записано в новую структуру, *top указывает на ее адрес; 0 = ошибка malloc'а
 int push(long long new_num, struct Number **top){
     struct Number *new_number = malloc(sizeof *new_number);
     if (new_number == NULL) {
@@ -69,7 +69,7 @@ int push(long long new_num, struct Number **top){
 }
 
 
-// 0 = top указывает на NULL (стек уже пуст); 1 = достали номер, в top - адрес новой вершины
+// 0 = top указывает на NULL (стек уже пуст); 1 = достали номер, в *top - адрес новой вершины
 int pop(long long *pulled_num, struct Number **top){
     if (*top == NULL) {
         return 0;
@@ -83,11 +83,12 @@ int pop(long long *pulled_num, struct Number **top){
 }
 
 
-// 0 = все перенесено в список; -2 = переполнение llong; -1 = ошибка malloc'а; 1 = не всё в result - числа
-int read_buf(char *result, struct Number **top){
+// 0 = все перенесено в список, в n - кол-во элементов; -3/-2 = переполнение size_t/llong; -1 = ошибка malloc'а; 1 = не всё в result - числа
+int read_buf(char *result, struct Number **top, size_t *n){
     char *begin = result;
     char *end;
     int mistake = 0;
+    size_t amount_of_elements = 0;
 
     // mistake: -2 = переполнение llong; -1 = ошибка malloc'а; 0 = все ок; 1 = некорректное число в строке
     while (mistake == 0) {
@@ -111,6 +112,12 @@ int read_buf(char *result, struct Number **top){
         if (*end == ' ' || *end == '\t' || *end == '\0') {
             if (push(num, top) == 0) {
                 mistake = -1;
+                break;
+            }
+            if (amount_of_elements != SIZE_MAX) {
+                amount_of_elements += 1;
+            } else {
+                mistake = -3;
             }
             begin = end;
         } else {
@@ -118,6 +125,11 @@ int read_buf(char *result, struct Number **top){
         }
     }
 
+    if (mistake != 0) {
+        free_stack(top);
+        amount_of_elements = 0;
+    }
+    *n = amount_of_elements;
     return mistake;
 }
 
@@ -179,84 +191,15 @@ int write_stack_in_file(char filename[], char *result, size_t len_res){
 }
 
 
-// 0 = ошибка malloc'а; 1 = число записано в новую структуру, top указывает на ее адрес
-int push(long long new_num, struct Number **top){
-    struct Number *new_number = malloc(sizeof *new_number);
-    if (new_number == NULL) {
-        return 0;
-    }
-    new_number->a = new_num;
-    new_number->next = *top;
-    *top = new_number;
-    return 1;
-}
-
-
-// 0 = top указывает на NULL (стек уже пуст); 1 = достали номер, в top - адрес новой вершины
-int pop(long long *pulled_num, struct Number **top){
-    if (*top == NULL) {
-        return 0;
-    }
-    struct Number *free_top = *top;
-    *pulled_num = (*top)->a;
-    *top = (*top)->next;
-
-    free(free_top);
-    return 1;
-}
-
-
 // 0 - ошибка malloc'а, 1 - новый отсортированный список, в new_top - его вершина
-int sort_stack(struct Number **new_top, struct Number **old_top){
+int insert_sort_stack(struct Number **new_top, struct Number **old_top){
     long long curr_num;
     
     struct Number **prev_next;
     int res_of_pop = pop(&curr_num, old_top);
     if (res_of_pop != 0) {
         if (push(curr_num, new_top) == 0) {      // Создали первый узел нового списка, new_top - его адрес
-            return 0;
-        } 
-    }
-    int prev_is_null = 0;
-    res_of_pop = pop(&curr_num, old_top);
-
-    while (res_of_pop != 0) {
-        
-        prev_next = new_top;
-        while (curr_num > (*prev_next)->a) {
-
-            if ((*prev_next)->next != NULL){
-                prev_next = &((*prev_next)->next);
-            } else {
-                if (push(curr_num, &((*prev_next)->next)) == 0) {
-                    return 0;
-                }
-                prev_is_null = 1;
-                break;
-            }
-        }
-
-        if (!prev_is_null){
-            if (push(curr_num, prev_next) == 0) {
-                return 0;
-            }
-        }
-        prev_is_null = 0;
-
-        res_of_pop = pop(&curr_num, old_top);
-    }
-    return 1;
-}
-
-
-// 0 - ошибка malloc'а, 1 - новый отсортированный список, в new_top - его вершина
-int sort_stack(struct Number **new_top, struct Number **old_top){
-    long long curr_num;
-    
-    struct Number **prev_next;
-    int res_of_pop = pop(&curr_num, old_top);
-    if (res_of_pop != 0) {
-        if (push(curr_num, new_top) == 0) {      // Создали первый узел нового списка, new_top - его адрес
+            free_stack(old_top);
             return 0;
         } 
     }
@@ -274,6 +217,8 @@ int sort_stack(struct Number **new_top, struct Number **old_top){
         }
 
         if (push(curr_num, prev_next) == 0) {
+            free_stack(new_top);
+            free_stack(old_top);
             return 0;
         }
 
@@ -282,5 +227,76 @@ int sort_stack(struct Number **new_top, struct Number **old_top){
     return 1;
 }
 
+
+// Освобождает все узлы списка и значение *top
+void free_stack(struct Number **top){
+    struct Number *free_node, *current_top = *top;
+    while (current_top != NULL) {
+        free_node = current_top;
+        current_top = free_node->next;
+        free(free_node);
+    }
+    *top = NULL;
+}
+
+
+// 1- все в sorted_top, 0 - ошибка malloc'а при push() в new_top, -1 - ошибка malloc'а при push() в sorted_top
+int merge_2_stack(struct Number **top_1, struct Number **top_2, struct Number **new_top, struct Number **sorted_top){
+    long long curr_num;
+
+    while (*top_1 != NULL || *top_2 != NULL) {
+        struct Number **source = top_1;
+        if (*top_1 == NULL || (*top_2 != NULL && (*top_2)->a < (*top_1)->a)){
+            source = top_2;
+        }
+        pop(&curr_num, source);
+
+        if (push(curr_num, new_top) == 0) {
+            free_stack(top_1);
+            free_stack(top_2);
+            free_stack(new_top);
+            return 0;
+        }
+    }
+
+    long long new_num;
+    while (pop(&new_num, new_top) != 0) {
+        if (push(new_num, sorted_top) == 0) {
+            free_stack(new_top);
+            free_stack(sorted_top);
+            return -1;
+        }
+    }
+    return 1;
+}
+
+
+// 1 - *top и *second_top указывают на 2 новых половины, 0 - ошибка malloc'a в push()
+int devide_stack(struct Number **top, struct Number **second_top, size_t n){
+    long long new_num;
+    for (size_t i = 0; i < n; i++){
+        pop(&new_num, top);
+        if (push(new_num, second_top) == 0) {
+            free_stack(top);
+            free_stack(second_top);
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
+// 
+int merge_sort_stack(struct Number **top, struct Number **sorted_top, const size_t n){
+    size_t *curr_n = n;
+    while (*curr_n > 1) {
+        struct Number **sec_top;
+        if (devide_stack(top, sec_top, curr_n) == 0) {
+            return 0;
+        }
+        size_t n_1 = *curr_n / 2, n_2 = *curr_n - (*curr_n / 2);
+    }
+    
+}
 
 
