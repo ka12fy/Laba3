@@ -544,3 +544,77 @@
 //     }
 //     current_top->a = new_num;
 // }
+
+
+
+// // 1 - все ок; 0/-1/-2 - ошибка открытия/закрытия/чтения; -3 - переполнение длины result, -4 - ошибка realloc'а
+// int print_2_rows_from_file(char filename[], char buf[], int size, char **result){
+//     FILE *f_open = fopen(filename, "r");
+//     if (f_open == NULL) {
+//         return 0;
+//     }
+//     int correct = 1, end_of_file = 0;
+
+//     char *previous = NULL, *last = NULL;
+//     while (correct == 1 && end_of_file == 0) {
+//         previous = last;
+//         last = *result;
+
+//         size_t len_res = 1;
+//         while (1) {
+//             if (fgets(buf, size, f_open) == NULL) {
+//                 if (ferror(f_open)) {
+//                     correct = -2;
+//                 } else {
+//                     end_of_file = 1;
+//                 }
+//                 break;
+//             }
+
+//             size_t len = strlen(buf);
+//             if (buf[len - 1] == '\n') {
+//                 buf[len - 1] = '\0';
+//                 if (len_res > SIZE_MAX - len + 1) {
+//                     correct = -3;
+//                     break;
+//                 }
+
+//                 char *q = realloc(*result, len_res + len - 1);
+//                 if (q == NULL) {
+//                     correct = -4;
+//                     break;
+//                 }
+//                 *result = q;
+//                 len_res += len - 1;
+
+//                 strcat(*result, buf);
+//                 break;
+//             } else {
+//                 if (len_res > SIZE_MAX - len) {
+//                     correct = -3;
+//                     break;
+//                 }
+
+//                 char *q = realloc(*result, len_res + len);
+//                 if (q == NULL) {
+//                     correct = -4;
+//                     break;
+//                 }
+//                 *result = q;
+//                 len_res += len;
+
+//                 strcat(*result, buf);
+//             }
+//         }
+//     }
+//     if (fclose(f_open) == EOF) {
+//         return -1;
+//     }
+//     if (correct != 1) {
+//         return correct;
+//     }
+//     printf("Предыдущий введённый ряд:\n%s\n", previous);
+//     printf("Отсортированный ряд:\n%s\n", *result);
+//     return 1;
+// }
+

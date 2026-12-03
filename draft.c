@@ -2,6 +2,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <limits.h>
+#include <stdint.h>
+#include <errno.h>
+#include <time.h>
+#include "draft.h"
 
 
 struct Number{
@@ -10,13 +14,13 @@ struct Number{
 };
 
 
-// 1 - записано в result, 0 - ошибка readlloc'a, -1 - EOF (все что до этого - в result);
+// 1 - записано в result, 0 - ошибка realloc'a, -1 - EOF (все что до этого - в result);
 // -2 - лимит размера result'а, -3 - ошибка чтения из stdin (пока тестово)
 // насчет проверки (len > 0) - проблемы, если в stdin поставить файл, в котором стоит '\0'
-int read_line(char buf[], int size, char **result, size_t *len_res){
+int read_line(char buf[], int size, char **result, size_t *len_res, FILE *stream){
     while (1) {
-        if (fgets(buf, size, stdin) == NULL) {
-            if (ferror(stdin)) {
+        if (fgets(buf, size, stream) == NULL) {
+            if (ferror(stream)) {
                 return -3;
             }
             return -1;
@@ -249,6 +253,78 @@ int write_stack_in_file(char filename[], struct Number *top){
 }
 
 
+// 1 - все записано в файл; 0/-1 - ошибка открытия/закрытия; -2 - ошибка записи в файл
+int simple_generate_test_file(char filename[], long long numbers_amount){
+    FILE *f_open = fopen(filename, "w");
+    if (f_open == NULL) {
+        return 0;
+    }
+    srand(42);
+    int correct = 1;
+    int curr_num;
+    for (long long i = 0; i < numbers_amount; i++){
+        curr_num = rand();
+        if (fprintf(f_open, "%d", curr_num) < 0) {
+            correct = -2;
+            break;
+        }
+        if (i != numbers_amount - 1) {
+            if (fprintf(f_open, " ") < 0) {
+                correct = -2;
+                break;
+            }
+        } else if (fprintf(f_open, "\n") < 0) {
+            correct = -2;
+        }
+    }
+    if (fclose(f_open) == EOF && correct == 1) {
+        correct = -1;
+    }
+    return correct;
+}
+
+
+// Проверка перед передачей в функцию в main:
+// if (down_lim < INT_MIN || up_lim > INT_MAX || down_lim > up_lim) {
+//     fprintf(stderr, "Некорректные границы генерации\n");
+//     return EXIT_FAILURE;
+// }
+
+// 1 - все записано в файл; 0/-1 - ошибка открытия/закрытия; -2 - ошибка записи в файл; -3 - границы недостижимы
+int generate_test_file(char filename[], long long numbers_amount, int seed, int up_lim, int down_lim){
+    long long width = (long long)up_lim - down_lim + 1;
+    if (width > (long long)RAND_MAX + 1) {
+        return -3;
+    }
+    FILE *f_open = fopen(filename, "w");
+    if (f_open == NULL) {
+        return 0;
+    }
+    srand(seed);
+    int correct = 1;
+    int curr_num;
+    for (long long i = 0; i < numbers_amount; i++){
+        curr_num = (rand() % (up_lim + 1 - down_lim))  + down_lim;
+        if (fprintf(f_open, "%d", curr_num) < 0) {
+            correct = -2;
+            break;
+        }
+        if (i != numbers_amount - 1) {
+            if (fprintf(f_open, " ") < 0) {
+                correct = -2;
+                break;
+            }
+        } else if (fprintf(f_open, "\n") < 0) {
+            correct = -2;
+        }
+    }
+    if (fclose(f_open) == EOF && correct == 1) {
+        correct = -1;
+    }
+    return correct;
+}
+
+
 // 0 - ошибка malloc'а, 1 - новый отсортированный список, в new_top - его вершина
 int insert_sort_stack(struct Number **new_top, struct Number **old_top){
     long long curr_num;
@@ -379,6 +455,117 @@ int merge_sort_stack(struct Number **top, struct Number **sorted_top, const size
 }
 
 
+// 1 - скопировано в new_top; 0 - ошибка malloc'а при push()
+int copy_stack(struct Number **top, struct Number **new_top){
+    struct Number *current_top = *top;
+    struct Number *temp_top = NULL;
+    while (current_top != NULL) {
+        if (push(current_top->a, &temp_top) == 0) {
+            free_stack(&temp_top);
+            return 0;
+        }
+        current_top = current_top->next;
+    }
+    long long new_num;
+    while (pop(&new_num, &temp_top) != 0) {
+        if (push(new_num, new_top) == 0) {
+            free_stack(new_top);
+            free_stack(&temp_top);
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
+// 1 - все ок; 0/-1/-2 - ошибка открытия/закрытия/чтения; -3 - переполнение длины result, -4/-5 - ошибка realloc'а/malloc'а; -6 - в файле <2 строк
+int print_2_rows_from_file(char filename[], char buf[], int size){
+    FILE *f_open = fopen(filename, "r");
+    if (f_open == NULL) {
+        return 0;
+    }
+    int correct = 1, end_of_file = 0;
+
+    char *previous = NULL, *last = NULL;
+    while (correct == 1 && end_of_file == 0) {
+        char *result = malloc(sizeof *result);
+        if (result == NULL) {
+            correct = -4;
+            break;
+        }
+        *result = '\0';
+        size_t len_res = 1;
+
+        while (1) {
+            if (fgets(buf, size, f_open) == NULL) {
+                if (ferror(f_open)) {
+                    correct = -2;
+                } else {
+                    end_of_file = 1;
+                    free(result);
+                }
+                break;
+            }
+
+            size_t len = strlen(buf);
+            if (buf[len - 1] == '\n') {
+                buf[len - 1] = '\0';
+                if (len_res > SIZE_MAX - len + 1) {
+                    correct = -3;
+                    break;
+                }
+
+                char *q = realloc(result, len_res + len - 1);
+                if (q == NULL) {
+                    correct = -5;
+                    break;
+                }
+                result = q;
+                len_res += len - 1;
+
+                strcat(result, buf);
+                break;
+            } else {
+                if (len_res > SIZE_MAX - len) {
+                    correct = -3;
+                    break;
+                }
+
+                char *q = realloc(result, len_res + len);
+                if (q == NULL) {
+                    correct = -5;
+                    break;
+                }
+                result = q;
+                len_res += len;
+
+                strcat(result, buf);
+            }
+        }
+        if (correct == 1 && !end_of_file) {
+            free(previous);
+            previous = last;
+            last = result;
+        }
+    }
+
+    if (fclose(f_open) == EOF) {
+        return -1;
+    }
+    if (correct != 1) {
+        return correct;
+    }
+    if (previous != NULL && last != NULL) {
+        printf("Предыдущий введённый ряд:\n%s\n", previous);
+        printf("Отсортированный ряд:\n%s\n", last);
+        free(previous);
+        free(last);
+        return 1;
+    }
+    free(previous);
+    free(last);
+    return -6;
+}
 
 
 
