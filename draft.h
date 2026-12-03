@@ -11,7 +11,9 @@ struct Number{
 };
 
 int read_line(char buf[], int size, char **result, size_t *len_res, FILE *stream);
+int enter_row_of_numbers(char buf[], char **result, size_t *len_res, FILE *stream);
 int read_buf(char *result, struct Number **top, size_t *n);
+int peak_action_1or2(char buf[], int *action);
 
 int push(long long new_num, struct Number **top);
 int pop(long long *pulled_num, struct Number **top);

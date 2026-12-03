@@ -14,6 +14,60 @@ struct Number{
 };
 
 
+// -1 = EOF, 0 = не вошлось в size, 1 = успешный ввод
+int read_short_line(char buf[], int size){
+    if (fgets(buf, size, stdin) == NULL){
+        return -1;
+    }
+    int len = (int)strlen(buf);
+    if (len > 0 && buf[len-1] == '\n'){
+        return 1;
+    }
+
+    int extra = 0;
+    scanf("%*[ \t]");
+    scanf("%*1[^\n]%n", &extra);
+    scanf("%*[^\n]");
+    scanf("%*1[\n]");
+
+    return extra ? 0:1;
+}
+// 0 - EOF, 1 - выбор в action
+int peak_action_1or2(char buf[], int *action){
+    int local_res_of_func, res_is_ok = 0;
+    while (res_is_ok == 0) {
+        if ((local_res_of_func = read_short_line(buf, BUF_MAX)) != 1) {
+            if (local_res_of_func == -1) {
+                printf("Введён EOF, программа завершает работу.\n");
+                return 0;
+            } else if (local_res_of_func == 0) {
+                printf("Введённая строка превышает допустимую длину.\n");
+                printf("Введите 1 или 2:\n");
+                continue;
+            }
+        }
+
+        char option;
+        int pos, number_of_symbols = sscanf(buf, " %c %n", &option, &pos);
+        if (number_of_symbols == 1 && buf[pos] == '\0') {
+            if (option == '1') {
+                *action = 1;
+                res_is_ok = 1;
+            } else if (option == '2') {
+                *action = 2;
+                res_is_ok = 1;
+            } else {
+                printf("Пожалуйста, введите 1 или 2:\n");
+            }
+        } else {
+            printf("Некорректный формат ввода.\n");
+            printf("Введите 1 или 2:\n");
+        }
+    }
+    return 1;
+}
+
+
 // 1 - записано в result, 0 - ошибка realloc'a, -1 - EOF (все что до этого - в result);
 // -2 - лимит размера result'а, -3 - ошибка чтения из stdin (пока тестово)
 // насчет проверки (len > 0) - проблемы, если в stdin поставить файл, в котором стоит '\0'
@@ -57,6 +111,31 @@ int read_line(char buf[], int size, char **result, size_t *len_res, FILE *stream
             strcat(*result, buf);
         }
     }
+}
+
+
+// 1 - ряд в result, 2 - слишком длинная строка, 0 - ошибка (не пользователя)
+int enter_row_of_numbers(char buf[], char **result, size_t *len_res, FILE *stream){
+    int local_res_of_func = read_line(buf, BUF_MAX, result, len_res, stream);
+    if (local_res_of_func != 1) {
+        switch (local_res_of_func){
+            case 0:
+                printf("Ошибка выделения памяти (через realloc).\n");
+                break;
+            case -1:
+                printf("Введён EOF Программа завершает работу.\n");
+                break;
+            case -2:
+                printf("Превышен лимит допустимой длины строки (size_t).\n");
+                return 2;
+                break;
+            case -3:
+                printf("Ошибка чтения введенной строки (stdin).\n");
+                break;
+            }
+        return 0;
+    }
+    return 1;
 }
 
 
