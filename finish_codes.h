@@ -19,5 +19,6 @@
 #define INVALID_NUMBER_PAIR     14
 #define GENERATION_RANGE_ERROR  15
 #define NOT_ENOUGH_ROWS         16
+#define INCORRECT_COMMAND       17
 
 #endif

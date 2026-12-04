@@ -7,11 +7,11 @@
 
 int main(int argc, char *argv[]){
     int finish_code = FINISH_OK;
-    if (argc == 1){
+    if (argc == 1) {
         char desire = 'y';
         char line[BUF_MAX];
 
-        while (finish_code == 0 && (desire == 'y' || desire == 'Y')) {
+        while (finish_code == FINISH_OK && (desire == 'y' || desire == 'Y')) {
             struct Number *top = NULL;
             size_t size_of_stack = 0;
             size_t len_res = 1;
@@ -44,11 +44,12 @@ int main(int argc, char *argv[]){
                 while (finish_code == FINISH_OK && (local_desire == 'y' || local_desire == 'Y')) {
                     printf("Введите пару чисел вида \"<номер элемента> <новое значение>\"\n");
                     enter_new_element(line, &top, size_of_stack, &finish_code);
+                    printf("\nХотите изменить еще одно значние? (y/n)\n");
                     enter_y_or_Y(line, &local_desire, &finish_code);
                 }
             }
 
-            write_stack_in_file("result.txt", &top, &finish_code);
+            write_stack_in_file("result.txt", top, &finish_code);
             if (finish_code != FINISH_OK) {
                 free_stack(&top);
                 break;
@@ -57,11 +58,141 @@ int main(int argc, char *argv[]){
             printf("Выберите метод сортировки:\n1 - сортировка вставкой\n2 - сортировка слиянием\n");
             peak_action_1or2(line, &action, &finish_code);
             if (finish_code != FINISH_OK) {
+                free_stack(&top);
                 break;
             }
+            struct Number *sorted_stack = NULL;
             switch (action) {
                 case 1:
-
+                    insert_sort_stack(&sorted_stack, &top, &finish_code);
+                    break;
+                case 2:
+                    merge_sort_stack(&top, &sorted_stack, size_of_stack, &finish_code);
+                    break;
             }
+            write_stack_in_file("result.txt", sorted_stack, &finish_code);
+            free_stack(&sorted_stack);
+            if (finish_code != FINISH_OK) {
+                break;
+            }
+            printf("Отсортированный ряд успешно записан в файл \"result.txt\"\n");
+            printf("\nХотите выполнить программу ещё раз? (y/n)\n");
+            enter_y_or_Y(line, &desire, &finish_code);
+        }
+    } else if (argc == 3) {
+        if (strcmp(argv[1], "--file") == 0) {
+            if (strcmp(argv[2], "result.txt") == 0) {
+                char line[BUF_MAX];
+                print_2_rows_from_file("result.txt", line, BUF_MAX, &finish_code);
+            } else {
+                finish_code = INCORRECT_COMMAND;
+            }
+        } else {
+            finish_code = INCORRECT_COMMAND;
+        }
+    } else if (argc == 2) {
+        if (strcmp(argv[1], "--test") == 0) {
+            char line[BUF_MAX];
+            generate_6_files(&finish_code);
+            while (1) {
+                FILE *test_file = fopen("test_file.txt", "r");
+                if (test_file == NULL) {
+                    finish_code = FILE_OPEN_ERROR;
+                    break;
+                }
+                for (long long i = 0; i < 6; i++){
+                    if (finish_code == FINISH_OK){
+                        struct Number *top = NULL;
+                        size_t size_of_stack = 0;
+                        size_t len_res = 1;
+                        char *result = malloc(sizeof *result);
+                        if (result == 0) {
+                            finish_code = MALLOC_ERROR;
+                            break;
+                        }
+                        *result = '\0';
+                        read_line(line, BUF_MAX, &result, &len_res, test_file, &finish_code);
+                        read_buf(result, &top, &size_of_stack, &finish_code);
+                        free(result);
+                        if (finish_code != FINISH_OK) {
+                            free_stack(&top);
+                            break;
+                        }
+                        struct Number *stack_for_merge = NULL;
+                        copy_stack(&top, &stack_for_merge, &finish_code);
+                        struct Number *sorted_1 = NULL, *sorted_2 = NULL;
+                        clock_t start_1 = clock();
+                        insert_sort_stack(&sorted_1, &top, &finish_code);
+                        clock_t end_1 = clock();
+                        double delta_insert = (double)(end_1 - start_1) / CLOCKS_PER_SEC;
+                        clock_t start_2 = clock();
+                        merge_sort_stack(&stack_for_merge, &sorted_2, size_of_stack, &finish_code);
+                        clock_t end_2 = clock();
+                        double delta_merge = (double)(end_2 - start_2) / CLOCKS_PER_SEC;
+                        if (finish_code == FINISH_OK) {
+                            printf("Время сортировки %zu чисел:\nМетодом вставки: %.5lf с.; Методом слияния: %.5lf с.\n", size_of_stack, delta_insert, delta_merge);
+                        }
+                        free_stack(&top);
+                        free_stack(&sorted_1);
+                        free_stack(&sorted_2);
+                    } else {
+                        break;
+                    }
+                }
+                if (fclose(test_file) == EOF && finish_code == 0) {
+                    finish_code = FILE_CLOSE_ERROR;
+                }
+                break;
+            }
+        } else {
+            finish_code = INCORRECT_COMMAND;
+        }
+    } else {
+        finish_code = INCORRECT_COMMAND;
     }
+    switch (finish_code) {
+        case FINISH_OK:
+            return EXIT_SUCCESS;
+        case ENTER_EOF:
+            printf("Введён EOF, программа завершает работу.\n");
+            return EXIT_SUCCESS;
+        case MALLOC_ERROR:
+            printf("Ошибка выделения памяти (через malloc).\n");
+            break;
+        case REALLOC_ERROR:
+            printf("Ошибка выделения памяти (через realloc).\n");
+            break;
+        case READ_ERROR:
+            printf("Ошибка чтения введённой строки.\n");
+            break;
+        case LINE_SIZE_OVERFLOW:
+            printf("Превышен лимит допустимой длины строки (size_t).\n");
+            break;
+        case STACK_SIZE_OVERFLOW:
+            printf("Слишком большое кол-во элементов (переполнение счётчика).\n");
+            break;
+        case NUMBER_OUT_OF_RANGE:
+            printf("Слишком большое число (переполнение llong).\n");
+            break;
+        case INVALID_NUMBER:
+        case EMPTY_ROW:
+            printf("Некорректный ввод (введите непустую строку из чисел через пробел).\n");
+            break;
+        case FILE_OPEN_ERROR:
+            printf("Ошибка открытия файла result.txt.\n");
+            break;
+        case FILE_WRITE_ERROR:
+            printf("Ошибка записи в файл result.txt.\n");
+            break;
+        case FILE_CLOSE_ERROR:
+            printf("Ошибка закрытия файла result.txt.\n");
+            break;
+        case INCORRECT_COMMAND:
+            printf("Введена некорректная команда запуска программы/\n");
+            break;
+        default:
+            printf("Программа завершила работу с кодом %d.\n", finish_code);
+            break;
+    }
+    return EXIT_FAILURE;
 }

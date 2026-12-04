@@ -74,12 +74,11 @@ void enter_y_or_Y(char buf[], char *desire, int *finish_code){
     if (*finish_code != FINISH_OK) {
         return;
     }
-    printf("\nХотите изменить еще одно значние? (y/n)\n");
     int answer_is_correct = 0;
     while (answer_is_correct == 0){
         read_short_line(buf, BUF_MAX, finish_code);
         if (*finish_code == INPUT_TOO_LONG) {
-            printf("Строка слишком длинная.\n");
+            printf("Строка слишком длинная. Введите 'y' или 'n':\n");
             *finish_code = FINISH_OK;
             continue;
         }
@@ -356,7 +355,7 @@ void edit_number(struct Number *top, long long item_number, long long new_num, i
         return;
     }
     struct Number *current_top = top;
-    struct Number *temp_top;
+    struct Number *temp_top = NULL;
     long long curr_num;
     for (size_t i = 0; i < (item_number - 1); i++){
         pop(&curr_num, &current_top, finish_code);
@@ -373,36 +372,6 @@ void edit_number(struct Number *top, long long item_number, long long new_num, i
     for (size_t i = 0; i < item_number; i++){
         pop(&curr_num, &temp_top, finish_code);
         push(curr_num, &top, finish_code);
-        if (*finish_code != FINISH_OK) {
-            return;
-        }
-    }
-}
-
-
-// Передавать уже проверенный номер
-void fixed_edit_number(struct Number *top, long long item_number, long long new_num, int *finish_code){
-    if (*finish_code != FINISH_OK) {
-        return;
-    }
-    struct Number *current_top = top;
-    struct Number *temp_top;
-    long long curr_num;
-    for (size_t i = 0; i < (item_number - 1); i++){
-        pop(&curr_num, &current_top, finish_code);
-        push(curr_num, &temp_top, finish_code);
-        if (*finish_code != FINISH_OK) {
-            return;
-        }
-    }
-    pop(&curr_num, &current_top, finish_code);
-    push(new_num, &temp_top, finish_code);
-    if (*finish_code != FINISH_OK) {
-        return;
-    }
-    for (size_t i = 0; i < item_number; i++){
-        pop(&curr_num, &temp_top, finish_code);
-        push(curr_num, &temp_top, finish_code);
         if (*finish_code != FINISH_OK) {
             return;
         }
@@ -449,7 +418,7 @@ void simple_generate_test_file(char filename[], long long numbers_amount, int *f
     if (*finish_code != FINISH_OK) {
         return;
     }
-    FILE *f_open = fopen(filename, "w");
+    FILE *f_open = fopen(filename, "a");
     if (f_open == NULL) {
         *finish_code = FILE_OPEN_ERROR;
         return;
@@ -477,6 +446,27 @@ void simple_generate_test_file(char filename[], long long numbers_amount, int *f
 }
 
 
+void generate_6_rows_file(int *finish_code){
+    if (*finish_code != FINISH_OK) {
+        return;
+    }
+    FILE *clean = fopen("test_file.txt", "w");
+    if (clean == NULL) {
+        *finish_code = FILE_OPEN_ERROR;
+        return;
+    }
+    if (fclose(clean) == EOF && *finish_code == FINISH_OK) {
+        *finish_code = FILE_CLOSE_ERROR;
+    }
+    simple_generate_test_file("test_file.txt", 20, finish_code);
+    simple_generate_test_file("test_file.txt", 100, finish_code);
+    simple_generate_test_file("test_file.txt", 1000, finish_code);
+    simple_generate_test_file("test_file.txt", 5000, finish_code);
+    simple_generate_test_file("test_file.txt", 20000, finish_code);
+    simple_generate_test_file("test_file.txt", 60000, finish_code);
+}
+
+
 // Проверка перед передачей в функцию в main:
 // if (down_lim < INT_MIN || up_lim > INT_MAX || down_lim > up_lim) {
 //     fprintf(stderr, "Некорректные границы генерации\n");
@@ -499,7 +489,7 @@ void generate_test_file(char filename[], long long numbers_amount, int seed, int
     srand(seed);
     int curr_num;
     for (long long i = 0; i < numbers_amount; i++){
-        curr_num = (rand() % (up_lim + 1 - down_lim))  + down_lim;
+        curr_num = (int)((long long)rand() % width + down_lim);
         if (fprintf(f_open, "%d", curr_num) < 0) {
             *finish_code = FILE_WRITE_ERROR;
             break;
@@ -571,11 +561,13 @@ void free_stack(struct Number **top){
 }
 
 
-void merge_2_stack(struct Number **top_1, struct Number **top_2, struct Number **new_top, struct Number **sorted_top, int *finish_code){
+// слияние 2х отсортированных списков, sorted_top - его вершина
+void merge_2_stack(struct Number **top_1, struct Number **top_2, struct Number **sorted_top, int *finish_code){
     if (*finish_code != FINISH_OK) {
         return;
     }
     long long curr_num;
+    struct Number *new_top = NULL;
 
     while (*top_1 != NULL || *top_2 != NULL) {
         struct Number **source = top_1;
@@ -584,20 +576,20 @@ void merge_2_stack(struct Number **top_1, struct Number **top_2, struct Number *
         }
         pop(&curr_num, source, finish_code);
 
-        push(curr_num, new_top, finish_code);
+        push(curr_num, &new_top, finish_code);
         if (*finish_code != FINISH_OK) {
             free_stack(top_1);
             free_stack(top_2);
-            free_stack(new_top);
+            free_stack(&new_top);
             return;
         }
     }
 
     long long new_num;
-    while (pop(&new_num, new_top, finish_code) != 0) {
+    while (pop(&new_num, &new_top, finish_code) != 0) {
         push(new_num, sorted_top, finish_code);
         if (*finish_code != FINISH_OK) {
-            free_stack(new_top);
+            free_stack(&new_top);
             free_stack(sorted_top);
             return;
         }
@@ -605,6 +597,7 @@ void merge_2_stack(struct Number **top_1, struct Number **top_2, struct Number *
 }
 
 
+// Разделение списка на 2 равных (d<=1), новые вершины - в top и second_top, в n1 и n2 - их адреса
 void devide_stack(struct Number **top, struct Number **second_top, size_t n, size_t *n_1, size_t *n_2, int *finish_code){
     if (*finish_code != FINISH_OK) {
         return;
@@ -624,6 +617,7 @@ void devide_stack(struct Number **top, struct Number **second_top, size_t n, siz
 }
 
 
+// Сортировка слиянием, новая вершина - sorted_top, top - очищен
 void merge_sort_stack(struct Number **top, struct Number **sorted_top, const size_t n, int *finish_code){
     if (*finish_code != FINISH_OK) {
         return;
@@ -654,8 +648,7 @@ void merge_sort_stack(struct Number **top, struct Number **sorted_top, const siz
         return;
     }
 
-    struct Number *temp_top = NULL;
-    merge_2_stack(&sort_1, &sort_2, &temp_top, sorted_top, finish_code);
+    merge_2_stack(&sort_1, &sort_2, sorted_top, finish_code);
 }
 
 
@@ -774,3 +767,4 @@ void print_2_rows_from_file(char filename[], char buf[], int size, int *finish_c
     free(previous);
     free(last);
 }
+
