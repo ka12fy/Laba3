@@ -48,20 +48,17 @@ int main(int argc, char *argv[]){
                     enter_y_or_Y(line, &local_desire, &finish_code);
                 }
             }
-
-            write_stack_in_file("result.txt", top, &finish_code);
-            if (finish_code != FINISH_OK) {
-                free_stack(&top);
-                break;
-            }
-            printf("Ряд успешно записан в файл \"result.txt\"\n");
             printf("Выберите метод сортировки:\n1 - сортировка вставкой\n2 - сортировка слиянием\n");
             peak_action_1or2(line, &action, &finish_code);
             if (finish_code != FINISH_OK) {
                 free_stack(&top);
                 break;
             }
+
+            struct Number *original_stack = NULL;
+            copy_stack(&top, &original_stack, &finish_code);
             struct Number *sorted_stack = NULL;
+
             switch (action) {
                 case 1:
                     insert_sort_stack(&sorted_stack, &top, &finish_code);
@@ -70,6 +67,13 @@ int main(int argc, char *argv[]){
                     merge_sort_stack(&top, &sorted_stack, size_of_stack, &finish_code);
                     break;
             }
+            write_stack_in_file("result.txt", original_stack, &finish_code);
+            free_stack(&original_stack);
+            if (finish_code != FINISH_OK) {
+                free_stack(&sorted_stack);
+                break;
+            }
+            printf("Исходный ряд успешно записан в файл \"result.txt\"\n");
             write_stack_in_file("result.txt", sorted_stack, &finish_code);
             free_stack(&sorted_stack);
             if (finish_code != FINISH_OK) {
@@ -93,7 +97,7 @@ int main(int argc, char *argv[]){
     } else if (argc == 2) {
         if (strcmp(argv[1], "--test") == 0) {
             char line[BUF_MAX];
-            generate_6_files(&finish_code);
+            generate_6_rows_file(&finish_code);
             while (1) {
                 FILE *test_file = fopen("test_file.txt", "r");
                 if (test_file == NULL) {
@@ -135,6 +139,7 @@ int main(int argc, char *argv[]){
                         free_stack(&top);
                         free_stack(&sorted_1);
                         free_stack(&sorted_2);
+                        free_stack(&stack_for_merge);
                     } else {
                         break;
                     }
@@ -179,16 +184,22 @@ int main(int argc, char *argv[]){
             printf("Некорректный ввод (введите непустую строку из чисел через пробел).\n");
             break;
         case FILE_OPEN_ERROR:
-            printf("Ошибка открытия файла result.txt.\n");
+            printf("Ошибка открытия файла.\n");
             break;
         case FILE_WRITE_ERROR:
-            printf("Ошибка записи в файл result.txt.\n");
+            printf("Ошибка записи в файл.\n");
             break;
         case FILE_CLOSE_ERROR:
-            printf("Ошибка закрытия файла result.txt.\n");
+            printf("Ошибка закрытия файла.\n");
             break;
         case INCORRECT_COMMAND:
-            printf("Введена некорректная команда запуска программы/\n");
+            printf("Введена некорректная команда запуска программы.\n");
+            break;
+        case NOT_ENOUGH_ROWS:
+            printf("В файле меньше двух полных строк.\n");
+            break;
+        case GENERATION_RANGE_ERROR:
+            printf("Некорректные или недостижимые границы генерации.\n");
             break;
         default:
             printf("Программа завершила работу с кодом %d.\n", finish_code);

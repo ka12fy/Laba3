@@ -12,7 +12,6 @@ struct Number;
 void read_short_line(char buf[], int size, int *finish_code);
 void peak_action_1or2(char buf[], int *action, int *finish_code);
 void read_line(char buf[], int size, char **result, size_t *len_res, FILE *stream, int *finish_code);
-void enter_row_of_numbers(char buf[], char **result, size_t *len_res, FILE *stream, int *finish_code);
 void enter_y_or_Y(char buf[], char *desire, int *finish_code);
 void enter_new_element(char buf[], struct Number **top, size_t size_of_stack, int *finish_code);
 void read_buf(char *result, struct Number **top, size_t *n, int *finish_code);
@@ -20,8 +19,7 @@ void read_buf(char *result, struct Number **top, size_t *n, int *finish_code);
 void push(long long new_num, struct Number **top, int *finish_code);
 int pop(long long *pulled_num, struct Number **top, int *finish_code);
 void print_stack(const struct Number *top, int *finish_code);
-void edit_number(struct Number *top, long long item_number, long long new_num, int *finish_code);
-void fixed_edit_number(struct Number *top, long long item_number, long long new_num, int *finish_code);
+void edit_number(struct Number **top, size_t item_number, long long new_num, int *finish_code);
 void free_stack(struct Number **top);
 void copy_stack(struct Number **top, struct Number **new_top, int *finish_code);
 

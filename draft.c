@@ -98,7 +98,6 @@ void enter_y_or_Y(char buf[], char *desire, int *finish_code){
 
 
 // строка в result
-// насчет проверки (len > 0) - проблемы, если в stdin поставить файл, в котором стоит '\0'
 void read_line(char buf[], int size, char **result, size_t *len_res, FILE *stream, int *finish_code){
     if (*finish_code != FINISH_OK) {
         return;
@@ -107,6 +106,9 @@ void read_line(char buf[], int size, char **result, size_t *len_res, FILE *strea
         if (fgets(buf, size, stream) == NULL) {
             if (ferror(stream)) {
                 *finish_code = READ_ERROR;
+                return;
+            }
+            if (*len_res > 1) {
                 return;
             }
             *finish_code = ENTER_EOF;
@@ -223,6 +225,13 @@ void enter_new_element(char buf[], struct Number **top, size_t size_of_stack, in
         errno = 0;
         char *begin = buf;
         char *end;
+        while (*begin == ' ' || *begin == '\t') {
+            begin++;
+        }
+        if (*begin == '-') {
+            *finish_code = ITEM_NUMBER_ERROR;
+            continue;
+        }
         item_number = strtoumax(begin, &end, 10);
         if (errno == ERANGE) {
             *finish_code = ITEM_NUMBER_ERROR;
@@ -246,23 +255,24 @@ void enter_new_element(char buf[], struct Number **top, size_t size_of_stack, in
             *finish_code = NUMBER_OUT_OF_RANGE;
             continue;
         }
-        int extra = 0;
-        sscanf(end, "%*[ \t]");
-        sscanf(end, "%*1[^\n]%n", &extra);
-        sscanf(end, "%*[^\n]");
-        sscanf(end, "%*1[\n]");
-        if (extra == 1) {
+        while (*end == ' ' || *end == '\t') {
+            end++;
+        }
+        if (*end == '\n') {
+            end++;
+        }
+        if (*end != '\0') {
             *finish_code = INVALID_NUMBER_PAIR;
             continue;
         }
-
-        if (item_number > size_of_stack) {
+        
+        if (item_number > size_of_stack || item_number < 1) {
             *finish_code = ITEM_NUMBER_ERROR;
             continue;
         }
         res_is_ok = 1;
     }
-    edit_number(*top, item_number, new_num, finish_code);
+    edit_number(top, (size_t)item_number, new_num, finish_code);
 }
 
 
@@ -350,31 +360,25 @@ void print_stack(const struct Number *top, int *finish_code) {
 
 
 // Передавать уже проверенный номер
-void edit_number(struct Number *top, long long item_number, long long new_num, int *finish_code){
+void edit_number(struct Number **top, size_t item_number, long long new_num, int *finish_code){
     if (*finish_code != FINISH_OK) {
         return;
     }
-    struct Number *current_top = top;
     struct Number *temp_top = NULL;
     long long curr_num;
     for (size_t i = 0; i < (item_number - 1); i++){
-        pop(&curr_num, &current_top, finish_code);
+        pop(&curr_num, top, finish_code);
         push(curr_num, &temp_top, finish_code);
-        if (*finish_code != FINISH_OK) {
-            return;
-        }
     }
-    pop(&curr_num, &current_top, finish_code);
+    pop(&curr_num, top, finish_code);
     push(new_num, &temp_top, finish_code);
-    if (*finish_code != FINISH_OK) {
-        return;
-    }
     for (size_t i = 0; i < item_number; i++){
         pop(&curr_num, &temp_top, finish_code);
-        push(curr_num, &top, finish_code);
-        if (*finish_code != FINISH_OK) {
-            return;
-        }
+        push(curr_num, top, finish_code);
+    }
+    if (*finish_code != FINISH_OK) {
+        free_stack(top);
+        free_stack(&temp_top);
     }
 }
 
@@ -423,7 +427,7 @@ void simple_generate_test_file(char filename[], long long numbers_amount, int *f
         *finish_code = FILE_OPEN_ERROR;
         return;
     }
-    srand(42);
+
     int curr_num;
     for (long long i = 0; i < numbers_amount; i++){
         curr_num = rand();
@@ -458,6 +462,7 @@ void generate_6_rows_file(int *finish_code){
     if (fclose(clean) == EOF && *finish_code == FINISH_OK) {
         *finish_code = FILE_CLOSE_ERROR;
     }
+    srand(42);
     simple_generate_test_file("test_file.txt", 20, finish_code);
     simple_generate_test_file("test_file.txt", 100, finish_code);
     simple_generate_test_file("test_file.txt", 1000, finish_code);
@@ -551,13 +556,10 @@ void insert_sort_stack(struct Number **new_top, struct Number **old_top, int *fi
 
 // Освобождает все узлы списка и значение *top
 void free_stack(struct Number **top){
-    struct Number *free_node, *current_top = *top;
-    while (current_top != NULL) {
-        free_node = current_top;
-        current_top = free_node->next;
-        free(free_node);
+    long long curr_num;
+    int loc_finish_code = FINISH_OK;
+    while (pop(&curr_num, top, &loc_finish_code) != 0) {
     }
-    *top = NULL;
 }
 
 
@@ -656,24 +658,20 @@ void copy_stack(struct Number **top, struct Number **new_top, int *finish_code){
     if (*finish_code != FINISH_OK) {
         return;
     }
-    struct Number *current_top = *top;
+    long long curr_num;
     struct Number *temp_top = NULL;
-    while (current_top != NULL) {
-        push(current_top->a, &temp_top, finish_code);
-        if (*finish_code != FINISH_OK) {
-            free_stack(&temp_top);
-            return;
-        }
-        current_top = current_top->next;
+    while (pop(&curr_num, top, finish_code) != 0) {
+        push(curr_num, &temp_top, finish_code);
     }
-    long long new_num;
-    while (pop(&new_num, &temp_top, finish_code) != 0) {
-        push(new_num, new_top, finish_code);
-        if (*finish_code != FINISH_OK) {
-            free_stack(new_top);
-            free_stack(&temp_top);
-            return;
-        }
+    while (pop(&curr_num, &temp_top, finish_code) != 0) {
+        push(curr_num, new_top, finish_code);
+        push(curr_num, top, finish_code);
+    }
+    if (*finish_code != FINISH_OK) {
+        free_stack(&temp_top);
+        free_stack(new_top);
+        free_stack(top);
+        return;
     }
 }
 
@@ -687,10 +685,9 @@ void print_2_rows_from_file(char filename[], char buf[], int size, int *finish_c
         *finish_code = FILE_OPEN_ERROR;
         return;
     }
-    int end_of_file = 0;
-
     char *previous = NULL, *last = NULL;
-    while (*finish_code == FINISH_OK && end_of_file == 0) {
+
+    while (*finish_code == FINISH_OK) {
         char *result = malloc(sizeof *result);
         if (result == NULL) {
             *finish_code = MALLOC_ERROR;
@@ -699,57 +696,18 @@ void print_2_rows_from_file(char filename[], char buf[], int size, int *finish_c
         *result = '\0';
         size_t len_res = 1;
 
-        while (1) {
-            if (fgets(buf, size, f_open) == NULL) {
-                if (ferror(f_open)) {
-                    *finish_code = READ_ERROR;
-                } else {
-                    end_of_file = 1;
-                }
-                break;
-            }
-
-            size_t len = strlen(buf);
-            if (buf[len - 1] == '\n') {
-                buf[len - 1] = '\0';
-                if (len_res > SIZE_MAX - len + 1) {
-                    *finish_code = LINE_SIZE_OVERFLOW;
-                    break;
-                }
-
-                char *q = realloc(result, len_res + len - 1);
-                if (q == NULL) {
-                    *finish_code = REALLOC_ERROR;
-                    break;
-                }
-                result = q;
-                len_res += len - 1;
-
-                strcat(result, buf);
-                break;
-            } else {
-                if (len_res > SIZE_MAX - len) {
-                    *finish_code = LINE_SIZE_OVERFLOW;
-                    break;
-                }
-
-                char *q = realloc(result, len_res + len);
-                if (q == NULL) {
-                    *finish_code = REALLOC_ERROR;
-                    break;
-                }
-                result = q;
-                len_res += len;
-
-                strcat(result, buf);
-            }
-        }
-        if (*finish_code == FINISH_OK && !end_of_file) {
+        read_line(buf, size, &result, &len_res, f_open, finish_code);
+        if (*finish_code == ENTER_EOF) {
+            free(result);
+            *finish_code = FINISH_OK;
+            break;
+        } else if (*finish_code == FINISH_OK) {
             free(previous);
             previous = last;
             last = result;
         } else {
             free(result);
+            break;
         }
     }
 
@@ -767,4 +725,3 @@ void print_2_rows_from_file(char filename[], char buf[], int size, int *finish_c
     free(previous);
     free(last);
 }
-
