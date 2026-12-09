@@ -1,8 +1,9 @@
-#include "draft.h"
-#include <stdlib.h>
+#include "rows.h"
+#include "input.h"
+#include "finish_codes.h"
 #include <string.h>
+#include <stdlib.h>
 #include <time.h>
-#include <limits.h>
 
 
 int main(int argc, char *argv[]){
@@ -26,12 +27,19 @@ int main(int argc, char *argv[]){
             read_line(line, BUF_MAX, &result, &len_res, stdin, &finish_code);
             read_buf(result, &top, &size_of_stack, &finish_code);
             free(result);
+            if (finish_code == INVALID_NUMBER ||
+                finish_code == EMPTY_ROW ||
+                finish_code == NUMBER_OUT_OF_RANGE) {
+                free_stack(&top);
+                printf("Введите непустой ряд целых чисел в диапазоне long long.\n");
+                finish_code = FINISH_OK;
+                continue;
+            }
             if (finish_code != FINISH_OK) {
                 free_stack(&top);
                 break;
             }
 
-            printf("Введённый ряд:\n");
             print_stack(top, &finish_code);
 
             printf("Выберите действие с введённым рядом:\n");
@@ -42,7 +50,7 @@ int main(int argc, char *argv[]){
             if (finish_code == FINISH_OK && action == 1) {
                 char local_desire = 'y';
                 while (finish_code == FINISH_OK && (local_desire == 'y' || local_desire == 'Y')) {
-                    printf("Введите пару чисел вида \"<номер элемента> <новое значение>\"\n");
+                    printf("Введите пару чисел вида \"<номер элемента> <новое значение>\":\n");
                     enter_new_element(line, &top, size_of_stack, &finish_code);
                     printf("\nХотите изменить еще одно значние? (y/n)\n");
                     enter_y_or_Y(line, &local_desire, &finish_code);
@@ -59,12 +67,17 @@ int main(int argc, char *argv[]){
             copy_stack(&top, &original_stack, &finish_code);
             struct Number *sorted_stack = NULL;
 
+            clock_t start, end;
             switch (action) {
                 case 1:
+                    start = clock();
                     insert_sort_stack(&sorted_stack, &top, &finish_code);
+                    end = clock();
                     break;
                 case 2:
+                    start = clock();
                     merge_sort_stack(&top, &sorted_stack, size_of_stack, &finish_code);
+                    end = clock();
                     break;
             }
             write_stack_in_file("result.txt", original_stack, &finish_code);
@@ -73,7 +86,8 @@ int main(int argc, char *argv[]){
                 free_stack(&sorted_stack);
                 break;
             }
-            printf("Исходный ряд успешно записан в файл \"result.txt\"\n");
+            printf("Сортировка была произведена за %.8lf c.\n", (double)(end - start) / CLOCKS_PER_SEC);
+            printf("\nИсходный ряд успешно записан в файл \"result.txt\"\n");
             write_stack_in_file("result.txt", sorted_stack, &finish_code);
             free_stack(&sorted_stack);
             if (finish_code != FINISH_OK) {
@@ -97,8 +111,12 @@ int main(int argc, char *argv[]){
     } else if (argc == 2) {
         if (strcmp(argv[1], "--test") == 0) {
             char line[BUF_MAX];
-            generate_6_rows_file(&finish_code);
             while (1) {
+                generate_6_rows_file(&finish_code);
+                if (finish_code != FINISH_OK) {
+                    break;
+                }
+
                 FILE *test_file = fopen("test_file.txt", "r");
                 if (test_file == NULL) {
                     finish_code = FILE_OPEN_ERROR;
@@ -134,7 +152,7 @@ int main(int argc, char *argv[]){
                         clock_t end_2 = clock();
                         double delta_merge = (double)(end_2 - start_2) / CLOCKS_PER_SEC;
                         if (finish_code == FINISH_OK) {
-                            printf("Время сортировки %zu чисел:\nМетодом вставки: %.5lf с.; Методом слияния: %.5lf с.\n", size_of_stack, delta_insert, delta_merge);
+                            printf("Время сортировки %zu чисел:\nМетодом вставки: %.8lf с.; Методом слияния: %.8lf с.\n", size_of_stack, delta_insert, delta_merge);
                         }
                         free_stack(&top);
                         free_stack(&sorted_1);
@@ -159,7 +177,7 @@ int main(int argc, char *argv[]){
         case FINISH_OK:
             return EXIT_SUCCESS;
         case ENTER_EOF:
-            printf("Введён EOF, программа завершает работу.\n");
+            printf("\nВведён EOF, программа завершает работу.\n");
             return EXIT_SUCCESS;
         case MALLOC_ERROR:
             printf("Ошибка выделения памяти (через malloc).\n");
