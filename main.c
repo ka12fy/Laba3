@@ -50,6 +50,7 @@ int main(int argc, char *argv[]){
             if (finish_code == FINISH_OK && action == 1) {
                 char local_desire = 'y';
                 while (finish_code == FINISH_OK && (local_desire == 'y' || local_desire == 'Y')) {
+                    print_stack(top, &finish_code);
                     printf("Введите пару чисел вида \"<номер элемента> <новое значение>\":\n");
                     enter_new_element(line, &top, size_of_stack, &finish_code);
                     printf("\nХотите изменить еще одно значние? (y/n)\n");
@@ -88,6 +89,7 @@ int main(int argc, char *argv[]){
             }
             printf("Сортировка была произведена за %.8lf c.\n", (double)(end - start) / CLOCKS_PER_SEC);
             printf("\nИсходный ряд успешно записан в файл \"result.txt\"\n");
+            print_stack(sorted_stack, &finish_code);
             write_stack_in_file("result.txt", sorted_stack, &finish_code);
             free_stack(&sorted_stack);
             if (finish_code != FINISH_OK) {
@@ -99,12 +101,8 @@ int main(int argc, char *argv[]){
         }
     } else if (argc == 3) {
         if (strcmp(argv[1], "--file") == 0) {
-            if (strcmp(argv[2], "result.txt") == 0) {
-                char line[BUF_MAX];
-                print_2_rows_from_file("result.txt", line, BUF_MAX, &finish_code);
-            } else {
-                finish_code = INCORRECT_COMMAND;
-            }
+            char line[BUF_MAX];
+            print_2_rows_from_file(argv[2], line, BUF_MAX, &finish_code);
         } else {
             finish_code = INCORRECT_COMMAND;
         }
@@ -112,28 +110,33 @@ int main(int argc, char *argv[]){
         if (strcmp(argv[1], "--test") == 0) {
             char line[BUF_MAX];
             while (1) {
-                generate_6_rows_file(&finish_code);
+                generate_6_test_files(&finish_code);
                 if (finish_code != FINISH_OK) {
                     break;
                 }
-
-                FILE *test_file = fopen("test_file.txt", "r");
-                if (test_file == NULL) {
-                    finish_code = FILE_OPEN_ERROR;
-                    break;
-                }
+                char *file_names[] = {"test20.txt", "test100.txt", "test1000.txt", "test5000.txt", "test20000.txt", "test60000.txt"};
+                
                 for (long long i = 0; i < 6; i++){
                     if (finish_code == FINISH_OK){
+                        FILE *test_file = fopen(file_names[i], "r");
+                        if (test_file == NULL) {
+                            finish_code = FILE_OPEN_ERROR;
+                            break;
+                        }
                         struct Number *top = NULL;
                         size_t size_of_stack = 0;
                         size_t len_res = 1;
                         char *result = malloc(sizeof *result);
                         if (result == 0) {
                             finish_code = MALLOC_ERROR;
+                            fclose(test_file);
                             break;
                         }
                         *result = '\0';
                         read_line(line, BUF_MAX, &result, &len_res, test_file, &finish_code);
+                        if (fclose(test_file) == EOF && finish_code == FINISH_OK) {
+                            finish_code = FILE_CLOSE_ERROR;
+                        }
                         read_buf(result, &top, &size_of_stack, &finish_code);
                         free(result);
                         if (finish_code != FINISH_OK) {
@@ -161,9 +164,6 @@ int main(int argc, char *argv[]){
                     } else {
                         break;
                     }
-                }
-                if (fclose(test_file) == EOF && finish_code == 0) {
-                    finish_code = FILE_CLOSE_ERROR;
                 }
                 break;
             }

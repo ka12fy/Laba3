@@ -21,6 +21,6 @@ void print_2_rows_from_file(char filename[], char buf[], int size, int *finish_c
 
 void simple_generate_test_file(char filename[], long long numbers_amount, int *finish_code);
 void generate_test_file(char filename[], long long numbers_amount, int seed, int up_lim, int down_lim, int *finish_code);
-void generate_6_rows_file(int *finish_code);
+void generate_6_test_files(int *finish_code);
 
 #endif

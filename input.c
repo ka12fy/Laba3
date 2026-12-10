@@ -230,7 +230,9 @@ void enter_new_element(char buf[], struct Number **top, size_t size_of_stack, in
         res_is_ok = 1;
     }
     edit_number(top, (size_t)item_number, new_num, finish_code);
-    printf("Элемент успешно изменён. Текущий список:\n");
+    if (*finish_code == FINISH_OK) {
+        printf("Элемент успешно изменён. Текущий список:\n");
+    }
     print_stack(*top, finish_code);
 }
 
@@ -306,7 +308,7 @@ void print_stack(const struct Number *top, int *finish_code) {
         return;
     }
     const struct Number *current_next = top;
-    printf("Текущий список (от вершины):\n");
+    printf("\nТекущий список (от вершины):\n");
     while (current_next != NULL) {
         printf("%lld", current_next->a);
         current_next = current_next->next;
@@ -357,7 +359,7 @@ void simple_generate_test_file(char filename[], long long numbers_amount, int *f
     if (*finish_code != FINISH_OK) {
         return;
     }
-    FILE *f_open = fopen(filename, "a");
+    FILE *f_open = fopen(filename, "w");
     if (f_open == NULL) {
         *finish_code = FILE_OPEN_ERROR;
         return;
@@ -385,25 +387,16 @@ void simple_generate_test_file(char filename[], long long numbers_amount, int *f
 }
 
 
-void generate_6_rows_file(int *finish_code){
+void generate_6_test_files(int *finish_code){
     if (*finish_code != FINISH_OK) {
         return;
     }
-    FILE *clean = fopen("test_file.txt", "w");
-    if (clean == NULL) {
-        *finish_code = FILE_OPEN_ERROR;
-        return;
-    }
-    if (fclose(clean) == EOF && *finish_code == FINISH_OK) {
-        *finish_code = FILE_CLOSE_ERROR;
-    }
+    int amounts[] = {20, 100, 1000, 5000, 20000, 60000};
+    char *file_names[] = {"test20.txt", "test100.txt", "test1000.txt", "test5000.txt", "test20000.txt", "test60000.txt"};
     srand(42);
-    simple_generate_test_file("test_file.txt", 20, finish_code);
-    simple_generate_test_file("test_file.txt", 100, finish_code);
-    simple_generate_test_file("test_file.txt", 1000, finish_code);
-    simple_generate_test_file("test_file.txt", 5000, finish_code);
-    simple_generate_test_file("test_file.txt", 20000, finish_code);
-    simple_generate_test_file("test_file.txt", 60000, finish_code);
+    for (int i = 0; i < 6; i++){
+        simple_generate_test_file(file_names[i], amounts[i], finish_code);
+    }
 }
 
 
