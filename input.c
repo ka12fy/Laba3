@@ -391,8 +391,8 @@ void generate_6_test_files(int *finish_code){
     if (*finish_code != FINISH_OK) {
         return;
     }
-    int amounts[] = {20, 100, 1000, 5000, 20000, 60000};
-    char *file_names[] = {"test20.txt", "test100.txt", "test1000.txt", "test5000.txt", "test20000.txt", "test60000.txt"};
+    int amounts[] = {1000, 2000, 5000, 10000, 20000, 60000};
+    char *file_names[] = {"test1000.txt", "test2000.txt", "test5000.txt", "test10000.txt", "test20000.txt", "test60000.txt"};
     srand(42);
     for (int i = 0; i < 6; i++){
         simple_generate_test_file(file_names[i], amounts[i], finish_code);

@@ -114,7 +114,7 @@ int main(int argc, char *argv[]){
                 if (finish_code != FINISH_OK) {
                     break;
                 }
-                char *file_names[] = {"test20.txt", "test100.txt", "test1000.txt", "test5000.txt", "test20000.txt", "test60000.txt"};
+                char *file_names[] = {"test1000.txt", "test2000.txt", "test5000.txt", "test10000.txt", "test20000.txt", "test60000.txt"};
                 
                 for (long long i = 0; i < 6; i++){
                     if (finish_code == FINISH_OK){
@@ -155,7 +155,7 @@ int main(int argc, char *argv[]){
                         clock_t end_2 = clock();
                         double delta_merge = (double)(end_2 - start_2) / CLOCKS_PER_SEC;
                         if (finish_code == FINISH_OK) {
-                            printf("Время сортировки %zu чисел:\nМетодом вставки: %.8lf с.; Методом слияния: %.8lf с.\n", size_of_stack, delta_insert, delta_merge);
+                            printf("Время сортировки %zu чисел:\nМетодом вставки: %.10lf с.; Методом слияния: %.10lf с.\n", size_of_stack, delta_insert, delta_merge);
                         }
                         free_stack(&top);
                         free_stack(&sorted_1);
